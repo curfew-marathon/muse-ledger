@@ -5,8 +5,9 @@
 //  4. The core README example runs, and prints what its comments say.
 //  5. Relative links in every README and doc resolve to files that exist.
 import { spawnSync } from "node:child_process";
-import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
+import { cancelInProgress, genericProblems, pagesProblems, publishingProblems } from "./lib/workflow-rules.mjs";
 import { fileURLToPath } from "node:url";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -75,6 +76,18 @@ for (const f of ["README.md", "packages/cli/README.md", "packages/core/README.md
   }
 }
 
+// 6. workflow hygiene (rules live in scripts/lib/workflow-rules.mjs, which has its own tests)
+const workflows = readdirSync(join(root, ".github/workflows")).filter((f) => /\.ya?ml$/.test(f));
+for (const f of workflows) {
+  const text = read(`.github/workflows/${f}`);
+  const where = `.github/workflows/${f}`;
+  problems.push(...genericProblems(where, text));
+  if (f === "pages.yml") problems.push(...pagesProblems(where, text));
+  else problems.push(...publishingProblems(where, text));
+}
+if (cancelInProgress(read(".github/workflows/ci.yml")) !== "true") bad("ci.yml must cancel superseded runs (cancel-in-progress: true)");
+if (!workflows.includes("pages.yml")) bad("pages.yml is missing");
+
 for (const f of ["LICENSE", "packages/core/LICENSE", "packages/cli/LICENSE"]) {
   if (!existsSync(join(root, f)) || !read(f).startsWith("MIT License")) bad(`${f} is missing or not the MIT license`);
 }
@@ -83,4 +96,4 @@ if (problems.length) {
   console.error(`docs check failed:\n - ${problems.join("\n - ")}`);
   process.exit(1);
 }
-console.log("docs check passed: sync blocks, CLI flags, sample output, core example, links, licenses");
+console.log("docs check passed: sync blocks, CLI flags, sample output, core example, links, licenses, workflow hygiene");

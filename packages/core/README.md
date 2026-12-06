@@ -5,6 +5,8 @@ the Muse Session Protocol, a SHA-256 hash chain, Ed25519 signing and verificatio
 policy engine, an on-disk log adapter, and a live session recorder. Pure TypeScript, no runtime dependencies, ESM only.
 Requires Node 22 or newer, or any browser with Web Crypto Ed25519 support.
 
+*Independent open-source project; not affiliated with or endorsed by Muse Code or Meta Models.*
+
 Version 0.1: the API may change before 1.0.
 
 ## Two entry points

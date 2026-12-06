@@ -1,4 +1,5 @@
 import { useRef } from "react";
+import { DISCLAIMER } from "../lib/disclaimer";
 
 interface Props {
   readonly busy: boolean;
@@ -65,6 +66,7 @@ export function Landing({ busy, message, onSample, onFiles }: Props) {
         <p className="privacy" data-testid="privacy">
           Your logs never leave your browser. Parsing, policy checks, hashing and signature checks all run on this page with the Web Crypto API, and the page is built so it cannot make network requests.
         </p>
+        <p className="disclaimer" data-testid="disclaimer">{DISCLAIMER}</p>
       </div>
       <Spine />
     </main>

@@ -3,6 +3,8 @@
 Check what a Muse Code agent did against a least-privilege policy, and keep a signed, replayable record of it.
 This is the command-line tool. Zero runtime dependencies beyond [`@muse-ledger/core`](https://www.npmjs.com/package/@muse-ledger/core).
 
+*Independent open-source project; not affiliated with or endorsed by Muse Code or Meta Models.*
+
 Requires Node 22 or newer. Source, docs and the browser viewer: https://github.com/curfew-marathon/muse-ledger
 
 ## Commands
