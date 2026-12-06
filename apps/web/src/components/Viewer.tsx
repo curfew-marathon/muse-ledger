@@ -5,6 +5,7 @@ import { inspectChain, tamperEntry, type ChainRow } from "../lib/inspect";
 import { ExportPanel } from "./ExportPanel";
 import { PolicyPanel } from "./PolicyPanel";
 import { Timeline } from "./Timeline";
+import { DISCLAIMER } from "../lib/disclaimer";
 import { Violations } from "./Violations";
 
 interface Props {
@@ -188,8 +189,9 @@ export function Viewer({ vm, policy, isSample, onPolicyChange, onResetPolicy, on
         {tab === "export" && <ExportPanel vm={vm} />}
       </section>
 
-      <footer className="foot" data-testid="privacy">
-        Your logs never leave your browser. Everything on this page ran locally with Web Crypto, and the page's security policy forbids network requests.
+      <footer className="foot">
+        <p data-testid="privacy">Your logs never leave your browser. Everything on this page ran locally with Web Crypto, and the page's security policy forbids network requests.</p>
+        <p className="disclaimer" data-testid="disclaimer">{DISCLAIMER}</p>
       </footer>
     </main>
   );

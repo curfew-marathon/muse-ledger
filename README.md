@@ -2,6 +2,8 @@
 
 Check what a Muse Code agent did against a least-privilege policy, and keep a signed, replayable record of it.
 
+*Independent open-source project; not affiliated with or endorsed by Muse Code or Meta Models.*
+
 [![CI](https://github.com/curfew-marathon/muse-ledger/actions/workflows/ci.yml/badge.svg)](https://github.com/curfew-marathon/muse-ledger/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Node >=22](https://img.shields.io/badge/node-%3E%3D22-339933.svg)](package.json)
@@ -105,12 +107,14 @@ can see traffic. The viewer's report is byte-identical to `muse-ledger verify --
 
 ### Hosting the viewer for $0
 
-`apps/web/dist` is plain static files (relative asset paths, no server). Nothing in this repo deploys it.
+`apps/web/dist` is plain static files (relative asset paths, no server), so any static host works.
 
-- **Cloudflare Pages:** build command `npm ci && npm run build`, output directory `apps/web/dist`.
-- **GitHub Pages:** publish the `apps/web/dist` directory with `actions/upload-pages-artifact` and
-  `actions/deploy-pages`. A project site lives under `/<repo>/`; the build works there (a browser test serves it
-  from a sub-path).
+- **GitHub Pages (set up):** [`.github/workflows/pages.yml`](.github/workflows/pages.yml) builds the repo and publishes
+  `apps/web/dist` on every push to `main`. It needs the repo's Pages source set to "GitHub Actions". A project site
+  lives under `/<repo>/`; the build works there (a browser test serves it from a sub-path). The workflow never cancels a
+  deployment that is already running.
+- **Cloudflare Pages (not set up here):** build command `npm ci && npm run build`, output directory `apps/web/dist`.
+  The security policy is a `<meta>` tag, so it needs no host-specific headers.
 
 ## Limits worth knowing
 

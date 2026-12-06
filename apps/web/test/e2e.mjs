@@ -11,6 +11,7 @@ import test, { after, before } from "node:test";
 import { fileURLToPath } from "node:url";
 import { ASSURANCE } from "@muse-ledger/core";
 import { chromium } from "playwright-core";
+import { DISCLAIMER } from "../dist-test/src/lib/disclaimer.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const dist = join(here, "..", "dist");
@@ -75,6 +76,7 @@ async function download(page, clickId) {
 test("1-click violation sample: timeline, 2 violations and integrity badges in under 5 seconds", { skip }, async () => {
   const { page, requests, problems } = await open();
   assert.match(await text(page, "privacy"), /Your logs never leave your browser/);
+  assert.equal(await text(page, "disclaimer"), DISCLAIMER, "the landing page carries the non-affiliation line");
   const button = page.getByTestId("load-violation-sample");
   assert.equal((await button.innerText()).trim(), "Load Sample Session (With 2 Policy Violations)");
 
@@ -87,6 +89,8 @@ test("1-click violation sample: timeline, 2 violations and integrity badges in u
   assert.ok(elapsed < 5000, `took ${elapsed} ms`);
 
   assert.match(await text(page, "verdict"), /broke the policy twice/);
+  assert.equal(await text(page, "disclaimer"), DISCLAIMER, "and so does the viewer footer");
+  assert.match(await text(page, "privacy"), /Your logs never leave your browser/);
   assert.match(await text(page, "badge-chain"), /Hash chain valid/);
   assert.match(await text(page, "badge-signature"), /Ed25519 signature verified/);
   assert.match(await text(page, "badge-policy"), /Policy 2 violations/);

@@ -207,9 +207,9 @@ L.push(`- \`npm run lint:emdash\` (also covers untracked files): ${runs.every((r
 L.push("");
 L.push("## Not verified");
 L.push("");
-L.push("- The GitHub Actions workflow (`.github/workflows/ci.yml`) has not run: there is no remote. Its YAML parses, and it runs the same commands as above on Node 22 and 24. Node 26 was run locally only.");
+L.push("- CI status on GitHub is not recorded here (this report is generated locally); see the Actions tab. The CI matrix is Node 22 and 24. Node 26 was run locally only.");
 L.push("- Nothing has been published to npm, so `npx muse-ledger ...` is untested against the registry. The install path is tested from packed tarballs in a clean directory.");
-L.push("- Nothing has been deployed. The viewer is tested from a local static server, at the root and under a `/muse-ledger/` sub-path, in Chrome only (no Safari or Firefox).");
+L.push("- This report does not check the live site. `.github/workflows/pages.yml` publishes the viewer to GitHub Pages on pushes to `main`. Locally the viewer is tested from a static server, at the root and under a `/muse-ledger/` sub-path, in Chrome only (no Safari or Firefox).");
 L.push("- `muse-ledger record` has never run against a real Muse Code host or the real `@muse-code/sdk`. It is tested against a scripted mock of the MSP session, and the recorder's types were checked against the published SDK 1.4.25 declarations.");
 L.push("- The on-disk log format the adapter reads is assumed, not documented by the SDK, and the sample logs are synthetic. See `docs/RFC_MUSE_EXPORT.md`.");
 L.push("- The sample bundles in the viewer are signed with a published demo key, so their signature proves the check works, not who signed.");

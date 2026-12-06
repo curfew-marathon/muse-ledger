@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { DISCLAIMER } from "../src/lib/disclaimer.js";
 
 const web = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 
@@ -58,5 +59,17 @@ test("generated samples are in sync with the repo fixtures", () => {
   const root = join(web, "..", "..");
   for (const f of ["clean-session.jsonl", "violation-session.jsonl", "default-policy.json"]) {
     assert.ok(generated.includes(JSON.stringify(readFileSync(join(root, "fixtures", f), "utf8")).slice(1, -1)) || generated.includes(JSON.stringify(readFileSync(join(root, "fixtures", f), "utf8")).slice(1, 200)), `${f} is bundled`);
+  }
+});
+
+test("the non-affiliation disclaimer is the same sentence in the viewer and in every README", () => {
+  assert.equal(DISCLAIMER, "Independent open-source project; not affiliated with or endorsed by Muse Code or Meta Models.");
+  const root = join(web, "..", "..");
+  for (const f of ["README.md", "packages/cli/README.md", "packages/core/README.md"]) {
+    assert.ok(readFileSync(join(root, f), "utf8").includes(DISCLAIMER), `${f} is missing the disclaimer`);
+  }
+  // Both screens of the viewer render it (checked in the browser by e2e.mjs); here, that the components use the constant.
+  for (const f of ["src/components/Landing.tsx", "src/components/Viewer.tsx"]) {
+    assert.match(readFileSync(join(web, f), "utf8"), /\{DISCLAIMER\}/, `${f} does not render the disclaimer`);
   }
 });
