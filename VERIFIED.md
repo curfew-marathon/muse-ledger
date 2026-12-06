@@ -9,8 +9,8 @@ node scripts/gen-verified.mjs --node 22=/path/to/node22 --node 24=/path/to/node2
 
 ## Environment
 
-- Generated: 2026-12-06T15:25:42.904Z
-- Commit: `906cfda` plus 6 uncommitted file(s) at generation time
+- Generated: 2026-12-06T15:51:35.690Z
+- Commit: `0bdfd66` (clean working tree)
 - Platform: darwin arm64
 - Browser for the web smoke test: Google Chrome 158.0.8127.108
 
@@ -25,7 +25,7 @@ Each Node ran `npm run build`, `npm test` (core, cli and web suites plus the doc
 | v24.23.0 | pass | 164/164 | 40/40 | 46/46 | pass | pass (26 checks) | pass |
 | v26.13.1 | pass | 164/164 | 40/40 | 46/46 | pass | pass (26 checks) | pass |
 
-The web suite includes a real-browser test that runs with `REQUIRE_BROWSER=1`, so a missing browser fails the run instead of skipping it. Sample flow, click to rendered timeline: 112 ms on Node 22, 119 ms on Node 24, 118 ms on Node 26 (limit 5000 ms).
+The web suite includes a real-browser test that runs with `REQUIRE_BROWSER=1`, so a missing browser fails the run instead of skipping it. Sample flow, click to rendered timeline: 155 ms on Node 22, 116 ms on Node 24, 132 ms on Node 26 (limit 5000 ms).
 
 ## Isomorphic and zero-dependency guards
 
