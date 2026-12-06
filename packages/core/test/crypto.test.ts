@@ -58,3 +58,20 @@ test("keys and signatures interoperate across providers in both directions", asy
 test("PKCS8 prefix is the RFC 8410 Ed25519 header (16 bytes)", () => {
   assert.equal(PKCS8_PREFIX.length, 16);
 });
+
+test("webcrypto generateKeyPair fails loudly if Web Crypto does not return a key pair", async () => {
+  const subtle = globalThis.crypto.subtle as unknown as { generateKey: unknown };
+  const original = subtle.generateKey;
+  try {
+    for (const bogus of [{ type: "private" }, null, {}]) {
+      subtle.generateKey = async () => bogus;
+      await assert.rejects(() => webCryptoProvider.generateKeyPair(), /did not return an Ed25519 key pair/);
+    }
+  } finally {
+    // restore the real method (it lives on the prototype, so removing our own property is enough)
+    delete (subtle as { generateKey?: unknown }).generateKey;
+    if (subtle.generateKey !== original) subtle.generateKey = original;
+  }
+  const kp = await webCryptoProvider.generateKeyPair();
+  assert.match(kp.publicKey, /^[0-9a-f]{64}$/, "the real implementation is back");
+});
