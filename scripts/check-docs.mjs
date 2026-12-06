@@ -88,6 +88,12 @@ for (const f of workflows) {
 if (cancelInProgress(read(".github/workflows/ci.yml")) !== "true") bad("ci.yml must cancel superseded runs (cancel-in-progress: true)");
 if (!workflows.includes("pages.yml")) bad("pages.yml is missing");
 
+// 7. the demo link is the real Pages URL of this repository, not a placeholder
+const repoUrl = JSON.parse(read("packages/core/package.json")).repository.url.match(/github\.com[/:]([^/]+)\/([^/.]+)/);
+const pagesUrl = repoUrl ? `https://${repoUrl[1]}.github.io/${repoUrl[2]}/` : undefined;
+if (!pagesUrl || !docs.root.includes(pagesUrl)) bad(`the root README must link the live demo at ${pagesUrl}`);
+if (/<your-site>|pages\.dev\/`|placeholder, not deployed/.test(docs.root)) bad("the root README still has a demo-URL placeholder");
+
 for (const f of ["LICENSE", "packages/core/LICENSE", "packages/cli/LICENSE"]) {
   if (!existsSync(join(root, f)) || !read(f).startsWith("MIT License")) bad(`${f} is missing or not the MIT license`);
 }
@@ -96,4 +102,4 @@ if (problems.length) {
   console.error(`docs check failed:\n - ${problems.join("\n - ")}`);
   process.exit(1);
 }
-console.log("docs check passed: sync blocks, CLI flags, sample output, core example, links, licenses, workflow hygiene");
+console.log("docs check passed: sync blocks, CLI flags, sample output, core example, links, licenses, workflow hygiene, demo link");

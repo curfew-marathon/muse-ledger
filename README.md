@@ -10,9 +10,9 @@ Check what a Muse Code agent did against a least-privilege policy, and keep a si
 
 <!-- The badge URLs assume the repository curfew-marathon/muse-ledger. They show nothing until it exists and CI has run. -->
 
-> **Status: v0.1.0, not yet published to npm and not yet deployed anywhere.** The `npx` commands below work once the
-> packages are published. Until then, run everything from a clone ([see below](#from-a-clone)).
-> Live demo: `https://<your-site>.pages.dev/` (placeholder, not deployed).
+> **Status: v0.1.0, not yet published to npm.** The `npx` commands below work once the packages are published. Until
+> then, run everything from a clone ([see below](#from-a-clone)).
+> **Live demo:** https://curfew-marathon.github.io/muse-ledger/ (the static viewer on GitHub Pages; one click loads a sample session).
 
 ## 60-second quickstart
 
