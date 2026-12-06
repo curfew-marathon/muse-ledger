@@ -7,6 +7,7 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
+import { dependabotProblems } from "./lib/dependabot-rules.mjs";
 import { cancelInProgress, genericProblems, pagesProblems, publishingProblems } from "./lib/workflow-rules.mjs";
 import { fileURLToPath } from "node:url";
 
@@ -88,6 +89,9 @@ for (const f of workflows) {
 if (cancelInProgress(read(".github/workflows/ci.yml")) !== "true") bad("ci.yml must cancel superseded runs (cancel-in-progress: true)");
 if (!workflows.includes("pages.yml")) bad("pages.yml is missing");
 
+// 6b. dependabot grouping (rules live in scripts/lib/dependabot-rules.mjs, which has its own tests)
+problems.push(...dependabotProblems(read(".github/dependabot.yml")).map((m) => `.github/dependabot.yml: ${m}`));
+
 // 7. the demo link is the real Pages URL of this repository, not a placeholder
 const repoUrl = JSON.parse(read("packages/core/package.json")).repository.url.match(/github\.com[/:]([^/]+)\/([^/.]+)/);
 const pagesUrl = repoUrl ? `https://${repoUrl[1]}.github.io/${repoUrl[2]}/` : undefined;
@@ -102,4 +106,4 @@ if (problems.length) {
   console.error(`docs check failed:\n - ${problems.join("\n - ")}`);
   process.exit(1);
 }
-console.log("docs check passed: sync blocks, CLI flags, sample output, core example, links, licenses, workflow hygiene, demo link");
+console.log("docs check passed: sync blocks, CLI flags, sample output, core example, links, licenses, workflow hygiene, dependabot grouping, demo link");

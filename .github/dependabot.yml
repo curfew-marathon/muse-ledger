@@ -7,7 +7,27 @@ updates:
       interval: weekly
     open-pull-requests-limit: 10
     groups:
-      # Minor and patch updates to dev tooling arrive as one PR instead of many.
+      # A package is placed in the FIRST group that matches it, so the specific groups come before the catch-all.
+      #
+      # Packages that only work together arrive as ONE pull request, major versions included. react and react-dom
+      # (and their types) are broken apart, and @vitejs/plugin-react needs the vite it was built for.
+      react:
+        patterns:
+          - "react"
+          - "react-dom"
+          - "@types/react"
+          - "@types/react-dom"
+      vite:
+        patterns:
+          - "vite"
+          - "@vitejs/*"
+          - "esbuild"
+      # Security fixes arrive as one pull request instead of one minimal bump per advisory.
+      security:
+        applies-to: security-updates
+        patterns:
+          - "*"
+      # Everything else: minor and patch updates to dev tooling together.
       dev-dependencies:
         dependency-type: development
         update-types:
