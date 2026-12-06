@@ -9,8 +9,8 @@ node scripts/gen-verified.mjs --node 22=/path/to/node22 --node 24=/path/to/node2
 
 ## Environment
 
-- Generated: 2026-12-06T16:16:39.930Z
-- Commit: `c5e60d8` (clean working tree)
+- Generated: 2026-12-06T19:53:43.384Z
+- Commit: `89bd9c5` (clean working tree)
 - Platform: darwin arm64
 - Browser for the web smoke test: Google Chrome 158.0.8127.108
 
@@ -21,11 +21,11 @@ Each Node ran `npm run build`, `npm test` (core, cli and web suites plus the doc
 
 | Node | build | core tests | cli tests | web tests (incl. browser) | repo script tests | docs check | smoke:pack | em-dash lint |
 |---|---|---|---|---|---|---|---|---|
-| v22.23.5 | pass | 164/164 | 40/40 | 47/47 | 17/17 | pass | pass (26 checks) | pass |
-| v24.23.0 | pass | 164/164 | 40/40 | 47/47 | 17/17 | pass | pass (26 checks) | pass |
-| v26.13.1 | pass | 164/164 | 40/40 | 47/47 | 17/17 | pass | pass (26 checks) | pass |
+| v22.23.5 | pass | 165/165 | 40/40 | 47/47 | 30/30 | pass | pass (26 checks) | pass |
+| v24.23.0 | pass | 165/165 | 40/40 | 47/47 | 30/30 | pass | pass (26 checks) | pass |
+| v26.13.1 | pass | 165/165 | 40/40 | 47/47 | 30/30 | pass | pass (26 checks) | pass |
 
-The web suite includes a real-browser test that runs with `REQUIRE_BROWSER=1`, so a missing browser fails the run instead of skipping it. Sample flow, click to rendered timeline: 120 ms on Node 22, 144 ms on Node 24, 119 ms on Node 26 (limit 5000 ms).
+The web suite includes a real-browser test that runs with `REQUIRE_BROWSER=1`, so a missing browser fails the run instead of skipping it. Sample flow, click to rendered timeline: 119 ms on Node 22, 106 ms on Node 24, 77 ms on Node 26 (limit 5000 ms).
 
 ## Isomorphic and zero-dependency guards
 
@@ -57,7 +57,7 @@ the Content-Security-Policy did reach the server).
 
 ### @muse-ledger/core
 
-- 35 files, 114 KB unpacked. Dry run and real tarball list the same number of files: yes.
+- 35 files, 115 KB unpacked. Dry run and real tarball list the same number of files: yes.
 - README, LICENSE and package.json present: yes.
 - Stray files (tests, sources, source maps, keys, env files, node_modules): **0** 
 - Files containing private-key material: **0** 
