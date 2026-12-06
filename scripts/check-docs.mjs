@@ -7,6 +7,7 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
+import { cancelInProgress, genericProblems, pagesProblems, publishingProblems } from "./lib/workflow-rules.mjs";
 import { fileURLToPath } from "node:url";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -75,26 +76,17 @@ for (const f of ["README.md", "packages/cli/README.md", "packages/core/README.md
   }
 }
 
-// 6. workflow hygiene (text checks: the repo has no YAML parser and needs none)
+// 6. workflow hygiene (rules live in scripts/lib/workflow-rules.mjs, which has its own tests)
 const workflows = readdirSync(join(root, ".github/workflows")).filter((f) => /\.ya?ml$/.test(f));
 for (const f of workflows) {
   const text = read(`.github/workflows/${f}`);
   const where = `.github/workflows/${f}`;
-  if (!/^permissions:\n\s+contents: read\n/m.test(text)) bad(`${where} must declare top-level least-privilege permissions (contents: read)`);
-  if (!/^concurrency:\n/m.test(text)) bad(`${where} must declare a concurrency group`);
-  if (/pull_request_target/.test(text)) bad(`${where} uses pull_request_target`);
-  if (/permissions:\s*write-all|contents: write/.test(text)) bad(`${where} grants broad write permissions`);
-  for (const m of text.matchAll(/uses:\s*([^\s#]+)/g)) {
-    if (!/@v\d+\.\d+\.\d+$|@[0-9a-f]{40}$/.test(m[1])) bad(`${where} uses ${m[1]}, which is not pinned to a full version tag or commit SHA`);
-  }
-  if (/actions\/checkout@/.test(text) && !/persist-credentials: false/.test(text)) bad(`${where} checks out without persist-credentials: false`);
+  problems.push(...genericProblems(where, text));
+  if (f === "pages.yml") problems.push(...pagesProblems(where, text));
+  else problems.push(...publishingProblems(where, text));
 }
-const cancel = (f) => read(`.github/workflows/${f}`).match(/cancel-in-progress:\s*(\S+)/)?.[1];
-if (cancel("ci.yml") !== "true") bad("ci.yml must cancel superseded runs (cancel-in-progress: true)");
-if (cancel("pages.yml") !== "false") bad("pages.yml must NOT cancel an in-flight deployment (cancel-in-progress: false)");
-const pages = read(".github/workflows/pages.yml");
-if (!/^\s+pages: write$/m.test(pages) || !/^\s+id-token: write$/m.test(pages)) bad("pages.yml deploy job needs pages: write and id-token: write");
-if ((pages.match(/pages: write/g) ?? []).length !== 1 || /^permissions:[\s\S]*?pages: write[\s\S]*?^jobs:/m.test(pages)) bad("pages: write must be granted to the deploy job only, not at the top level");
+if (cancelInProgress(read(".github/workflows/ci.yml")) !== "true") bad("ci.yml must cancel superseded runs (cancel-in-progress: true)");
+if (!workflows.includes("pages.yml")) bad("pages.yml is missing");
 
 for (const f of ["LICENSE", "packages/core/LICENSE", "packages/cli/LICENSE"]) {
   if (!existsSync(join(root, f)) || !read(f).startsWith("MIT License")) bad(`${f} is missing or not the MIT license`);
