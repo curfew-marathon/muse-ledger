@@ -1,0 +1,53 @@
+{
+  "name": "@muse-ledger/core",
+  "version": "0.1.0",
+  "description": "Canonical ledger schema, hash chain, Ed25519 signing and proof bundle verification for Muse Code sessions.",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22"
+  },
+  "main": "dist/src/index.js",
+  "types": "dist/src/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/src/index.d.ts",
+      "default": "./dist/src/index.js"
+    },
+    "./node": {
+      "types": "./dist/src/node.d.ts",
+      "default": "./dist/src/node.js"
+    }
+  },
+  "files": [
+    "dist/src",
+    "!dist/**/*.map"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "npm run build && node --test \"dist/test/**/*.test.js\"",
+    "prepack": "npm run build"
+  },
+  "keywords": [
+    "muse-code",
+    "audit",
+    "ledger",
+    "hash-chain",
+    "ed25519",
+    "policy",
+    "msp"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/curfew-marathon/muse-ledger.git",
+    "directory": "packages/core"
+  },
+  "homepage": "https://github.com/curfew-marathon/muse-ledger#readme",
+  "bugs": {
+    "url": "https://github.com/curfew-marathon/muse-ledger/issues"
+  },
+  "sideEffects": false,
+  "publishConfig": {
+    "access": "public"
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "name": "muse-ledger-monorepo",
+  "private": true,
+  "version": "0.0.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "workspaces": [
+    "packages/core",
+    "packages/cli",
+    "apps/web"
+  ],
+  "scripts": {
+    "build": "npm run build --workspaces --if-present",
+    "test": "npm test --workspaces --if-present && npm run test:docs",
+    "lint:emdash": "node scripts/check-no-emdash.mjs",
+    "smoke:pack": "npm run build && node scripts/smoke-pack.mjs",
+    "web:dev": "npm run build -w @muse-ledger/core && npm run dev -w @muse-ledger/web",
+    "web:preview": "npm run build && npm run preview -w @muse-ledger/web",
+    "test:docs": "node scripts/check-docs.mjs",
+    "verify:report": "node scripts/gen-verified.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "typescript": "^5.7.0"
+  }
+}

@@ -1,0 +1,31 @@
+version: 2
+updates:
+  # The npm workspaces (packages/*, apps/web) share the root package-lock.json, so one entry covers all of them.
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 10
+    groups:
+      # Minor and patch updates to dev tooling arrive as one PR instead of many.
+      dev-dependencies:
+        dependency-type: development
+        update-types:
+          - minor
+          - patch
+    ignore:
+      # @types/node tracks the oldest supported Node on purpose (engines.node is ">=22"), so the types never allow an
+      # API that Node 22 lacks. Raise it together with engines.node, not on its own.
+      - dependency-name: "@types/node"
+        update-types:
+          - version-update:semver-major
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      actions:
+        patterns:
+          - "*"

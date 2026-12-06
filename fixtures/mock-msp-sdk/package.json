@@ -1,0 +1,8 @@
+{
+  "name": "@muse-code/sdk",
+  "version": "0.0.0-mock",
+  "description": "TEST DOUBLE. A scripted stand-in for the MSP session surface of @muse-code/sdk. Not the real SDK.",
+  "type": "module",
+  "main": "index.js",
+  "private": true
+}

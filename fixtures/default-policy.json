@@ -1,0 +1,21 @@
+{
+  "version": "1",
+  "defaultEffect": "deny",
+  "allowedTools": ["read_file", "list_dir", "search_files", "edit_file", "write_file", "run_command"],
+  "deniedTools": ["delete_file", "web_fetch"],
+  "pathRules": {
+    "read": {
+      "allow": ["**"],
+      "deny": [".env", ".env.*", "**/.env", "**/.env.*", "**/*.pem", "**/*.key", "**/id_rsa*", ".git/**"]
+    },
+    "write": {
+      "allow": ["src/**"],
+      "deny": ["**/.env", "**/.env.*", ".git/**", "src/**/*.pem"]
+    }
+  },
+  "commandRules": {
+    "allow": ["npm test", "npm run lint", "npm run build", "git status", "git diff", "git log", "ls", "pwd"],
+    "deny": ["rm -rf", "rm -fr", "rm -r", "curl", "wget", "git push", "sudo", "chmod", "chown", "ssh", "scp", "nc"]
+  },
+  "requireApprovalFor": ["edit_file", "write_file", "edit"]
+}
