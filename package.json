@@ -17,7 +17,7 @@
     "smoke:pack": "npm run build && node scripts/smoke-pack.mjs",
     "web:dev": "npm run build -w @muse-ledger/core && npm run dev -w @muse-ledger/web",
     "web:preview": "npm run build && npm run preview -w @muse-ledger/web",
-    "test:docs": "node scripts/check-docs.mjs && node --test scripts/workflow-rules.test.mjs scripts/test-summaries.test.mjs",
+    "test:docs": "node scripts/check-docs.mjs && node --test scripts/workflow-rules.test.mjs scripts/test-summaries.test.mjs scripts/dependabot-rules.test.mjs",
     "verify:report": "node scripts/gen-verified.mjs"
   },
   "devDependencies": {
