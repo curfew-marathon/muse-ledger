@@ -9,8 +9,8 @@ node scripts/gen-verified.mjs --node 22=/path/to/node22 --node 24=/path/to/node2
 
 ## Environment
 
-- Generated: 2026-12-06T15:51:35.690Z
-- Commit: `0bdfd66` (clean working tree)
+- Generated: 2026-12-06T16:16:39.930Z
+- Commit: `c5e60d8` (clean working tree)
 - Platform: darwin arm64
 - Browser for the web smoke test: Google Chrome 158.0.8127.108
 
@@ -19,13 +19,13 @@ node scripts/gen-verified.mjs --node 22=/path/to/node22 --node 24=/path/to/node2
 Each Node ran `npm run build`, `npm test` (core, cli and web suites plus the docs check), `npm run smoke:pack` and
 `npm run lint:emdash`, with that Node first on `PATH`. Counts are passed/total.
 
-| Node | build | core tests | cli tests | web tests (incl. browser) | docs check | smoke:pack | em-dash lint |
-|---|---|---|---|---|---|---|---|
-| v22.23.5 | pass | 164/164 | 40/40 | 46/46 | pass | pass (26 checks) | pass |
-| v24.23.0 | pass | 164/164 | 40/40 | 46/46 | pass | pass (26 checks) | pass |
-| v26.13.1 | pass | 164/164 | 40/40 | 46/46 | pass | pass (26 checks) | pass |
+| Node | build | core tests | cli tests | web tests (incl. browser) | repo script tests | docs check | smoke:pack | em-dash lint |
+|---|---|---|---|---|---|---|---|---|
+| v22.23.5 | pass | 164/164 | 40/40 | 47/47 | 17/17 | pass | pass (26 checks) | pass |
+| v24.23.0 | pass | 164/164 | 40/40 | 47/47 | 17/17 | pass | pass (26 checks) | pass |
+| v26.13.1 | pass | 164/164 | 40/40 | 47/47 | 17/17 | pass | pass (26 checks) | pass |
 
-The web suite includes a real-browser test that runs with `REQUIRE_BROWSER=1`, so a missing browser fails the run instead of skipping it. Sample flow, click to rendered timeline: 155 ms on Node 22, 116 ms on Node 24, 132 ms on Node 26 (limit 5000 ms).
+The web suite includes a real-browser test that runs with `REQUIRE_BROWSER=1`, so a missing browser fails the run instead of skipping it. Sample flow, click to rendered timeline: 120 ms on Node 22, 144 ms on Node 24, 119 ms on Node 26 (limit 5000 ms).
 
 ## Isomorphic and zero-dependency guards
 
@@ -102,7 +102,7 @@ dist/src/schema.d.ts
 
 ### muse-ledger
 
-- 17 files, 40 KB unpacked. Dry run and real tarball list the same number of files: yes.
+- 17 files, 41 KB unpacked. Dry run and real tarball list the same number of files: yes.
 - README, LICENSE and package.json present: yes.
 - Stray files (tests, sources, source maps, keys, env files, node_modules): **0** 
 - Files containing private-key material: **0** 
@@ -135,9 +135,9 @@ dist/commands/verify.d.ts
 
 ## Not verified
 
-- The GitHub Actions workflow (`.github/workflows/ci.yml`) has not run: there is no remote. Its YAML parses, and it runs the same commands as above on Node 22 and 24. Node 26 was run locally only.
+- CI status on GitHub is not recorded here (this report is generated locally); see the Actions tab. The CI matrix is Node 22 and 24. Node 26 was run locally only.
 - Nothing has been published to npm, so `npx muse-ledger ...` is untested against the registry. The install path is tested from packed tarballs in a clean directory.
-- Nothing has been deployed. The viewer is tested from a local static server, at the root and under a `/muse-ledger/` sub-path, in Chrome only (no Safari or Firefox).
+- This report does not check the live site. `.github/workflows/pages.yml` publishes the viewer to GitHub Pages on pushes to `main`. Locally the viewer is tested from a static server, at the root and under a `/muse-ledger/` sub-path, in Chrome only (no Safari or Firefox).
 - `muse-ledger record` has never run against a real Muse Code host or the real `@muse-code/sdk`. It is tested against a scripted mock of the MSP session, and the recorder's types were checked against the published SDK 1.4.25 declarations.
 - The on-disk log format the adapter reads is assumed, not documented by the SDK, and the sample logs are synthetic. See `docs/RFC_MUSE_EXPORT.md`.
 - The sample bundles in the viewer are signed with a published demo key, so their signature proves the check works, not who signed.
