@@ -9,6 +9,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { gunzipSync } from "node:zlib";
+import { bySuite, passedLine } from "./lib/test-summaries.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const args = process.argv.slice(2);
@@ -23,11 +24,6 @@ if (nodes.length === 0) nodes.push({ label: "current", bin: process.execPath });
 
 const sh = (cmd, cmdArgs, opts = {}) => spawnSync(cmd, cmdArgs, { encoding: "utf8", cwd: root, maxBuffer: 64 * 1024 * 1024, ...opts });
 const withNode = (bin) => ({ ...process.env, PATH: `${dirname(bin)}:${process.env.PATH}`, REQUIRE_BROWSER: "1" });
-// Node 22 prints TAP when stdout is not a terminal ("# tests 164"); Node 24 and later print the spec format
-// ("ℹ tests 164"). Read both.
-const summaries = (out) =>
-  [...out.matchAll(/(?:ℹ|#) tests (\d+)\n(?:ℹ|#) suites \d+\n(?:ℹ|#) pass (\d+)\n(?:ℹ|#) fail (\d+)\n(?:ℹ|#) cancelled \d+\n(?:ℹ|#) skipped (\d+)/g)].map((m) => ({ tests: +m[1], pass: +m[2], fail: +m[3], skipped: +m[4] }));
-const passedLine = (out, name) => out.split("\n").some((l) => (/^\s*✔ /.test(l) || /^\s*ok \d+ - /.test(l)) && l.includes(name));
 const KEY_TESTS = [
   "browser-side verification matches the CLI byte for byte",
   "a bundle sealed in the browser with Web Crypto passes the CLI's offline check",
@@ -52,8 +48,7 @@ for (const n of nodes) {
   const test = sh("npm", ["test"], { env });
   r.testOk = test.status === 0;
   r.seconds = Math.round((t() - s) / 1000);
-  const sums = summaries(test.stdout);
-  r.suites = sums.length === 3 ? { core: sums[0], cli: sums[1], web: sums[2] } : { error: `expected 3 test summaries, found ${sums.length}` };
+  r.suites = bySuite(test.stdout);
   r.docs = /docs check passed/.test(test.stdout);
   r.keyTests = KEY_TESTS.map((name) => ({ name, passed: passedLine(test.stdout, name) }));
   r.timing = test.stdout.match(/# sample flow: click to rendered timeline in (\d+) ms/)?.[1];
@@ -155,10 +150,10 @@ L.push("");
 L.push("Each Node ran `npm run build`, `npm test` (core, cli and web suites plus the docs check), `npm run smoke:pack` and");
 L.push("`npm run lint:emdash`, with that Node first on `PATH`. Counts are passed/total.");
 L.push("");
-L.push("| Node | build | core tests | cli tests | web tests (incl. browser) | docs check | smoke:pack | em-dash lint |");
-L.push("|---|---|---|---|---|---|---|---|");
+L.push("| Node | build | core tests | cli tests | web tests (incl. browser) | repo script tests | docs check | smoke:pack | em-dash lint |");
+L.push("|---|---|---|---|---|---|---|---|---|");
 for (const r of runs) {
-  L.push(`| ${r.version} | ${ok(r.build.ok)} | ${sumCell(r.suites.core ?? r.suites)} | ${sumCell(r.suites.cli ?? r.suites)} | ${sumCell(r.suites.web ?? r.suites)} | ${ok(r.docs)} | ${ok(r.smoke.ok)} (${r.smoke.pass} checks) | ${ok(r.lint.ok)} |`);
+  L.push(`| ${r.version} | ${ok(r.build.ok)} | ${sumCell(r.suites.core ?? r.suites)} | ${sumCell(r.suites.cli ?? r.suites)} | ${sumCell(r.suites.web ?? r.suites)} | ${sumCell(r.suites.scripts ?? r.suites)} | ${ok(r.docs)} | ${ok(r.smoke.ok)} (${r.smoke.pass} checks) | ${ok(r.lint.ok)} |`);
 }
 L.push("");
 L.push(`The web suite includes a real-browser test that runs with \`REQUIRE_BROWSER=1\`, so a missing browser fails the run instead of skipping it. Sample flow, click to rendered timeline: ${runs.map((r) => `${r.timing ?? "n/a"} ms on Node ${r.version.replace("v", "").split(".")[0]}`).join(", ")} (limit 5000 ms).`);
@@ -215,7 +210,13 @@ L.push("- The on-disk log format the adapter reads is assumed, not documented by
 L.push("- The sample bundles in the viewer are signed with a published demo key, so their signature proves the check works, not who signed.");
 L.push("- Windows was not tested (file-mode checks are skipped there).");
 L.push("");
+// A report is only worth writing when everything it reports passed. A failed run must not overwrite VERIFIED.md.
+const failed = runs.some((r) => !r.build.ok || !r.testOk || !r.smoke.ok || !r.lint.ok || r.suites.error) || Object.values(packs).some((p) => p.stray.length || p.secrets.length) || guards.coreNodeImports.length || guards.webBundleNode.length;
+if (failed) {
+  console.error("A gate failed or could not be read, so VERIFIED.md was NOT written. Run summary:");
+  console.error(JSON.stringify(runs.map((r) => ({ node: r.version, build: r.build.ok, test: r.testOk, suites: r.suites, smoke: r.smoke.ok, lint: r.lint.ok })), null, 1));
+  process.exit(1);
+}
 writeFileSync(join(root, "VERIFIED.md"), L.join("\n"));
 console.log("wrote VERIFIED.md");
-const failed = runs.some((r) => !r.build.ok || !r.testOk || !r.smoke.ok || !r.lint.ok || r.suites.error) || Object.values(packs).some((p) => p.stray.length || p.secrets.length) || guards.coreNodeImports.length || guards.webBundleNode.length;
-process.exit(failed ? 1 : 0);
+process.exit(0);
