@@ -3,10 +3,15 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
-import { dependabotProblems, groupBlock } from "./lib/dependabot-rules.mjs";
+import * as rules from "./lib/dependabot-rules.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const real = readFileSync(join(root, ".github/dependabot.yml"), "utf8");
+const problems = (text) => rules.dependabotProblems(text);
+const mutate = (from, to) => {
+  assert.ok(real.includes(from), `the real file contains: ${from}`);
+  return real.replace(from, to);
+};
 
 // The configuration that produced the pile of broken PRs: only minor and patch dev dependencies were grouped, so
 // react and react-dom, and vite and @vitejs/plugin-react, were bumped as separate pull requests.
@@ -14,9 +19,6 @@ const OLD = `version: 2
 updates:
   - package-ecosystem: npm
     directory: /
-    schedule:
-      interval: weekly
-    open-pull-requests-limit: 10
     groups:
       dev-dependencies:
         dependency-type: development
@@ -30,54 +32,94 @@ updates:
 
   - package-ecosystem: github-actions
     directory: /
-    schedule:
-      interval: weekly
-    open-pull-requests-limit: 5
 `;
 
 test("the real dependabot.yml satisfies every rule", () => {
-  assert.deepEqual(dependabotProblems(real), []);
+  assert.deepEqual(problems(real), []);
 });
 
-test("REGRESSION: the old config, which split react from react-dom, is rejected", () => {
-  const problems = dependabotProblems(OLD);
-  assert.ok(problems.some((p) => /"react" group must contain react-dom/.test(p)), problems.join("\n"));
-  assert.ok(problems.some((p) => /"vite" group must contain @vitejs\/\*/.test(p)));
-  assert.ok(problems.some((p) => /"security" group/.test(p)));
+test("parseYamlSubset reads maps, lists, quoted scalars and ignores comments", () => {
+  const d = rules.parseYamlSubset('# top\na:\n  # inside\n  b: "x:y"\n  c:\n    - "1"\n    - 2\n    - k: v\n      w: z\nd: plain\n');
+  assert.deepEqual(d, { a: { b: "x:y", c: ["1", "2", { k: "v", w: "z" }] }, d: "plain" });
+  assert.deepEqual(rules.parseYamlSubset(""), {});
 });
 
-test("groupBlock reads one group and stops at the next", () => {
-  assert.match(groupBlock(real, "react"), /react-dom/);
-  assert.doesNotMatch(groupBlock(real, "react"), /esbuild/);
-  assert.match(groupBlock(real, "vite"), /@vitejs\/\*/);
-  assert.equal(groupBlock(real, "nope"), undefined);
+test("the old config, which split react from react-dom, is rejected", () => {
+  const p = problems(OLD);
+  assert.ok(p.some((m) => /"react" group is missing/.test(m)), p.join("\n"));
+  assert.ok(p.some((m) => /"vite" group is missing/.test(m)));
+  assert.ok(p.some((m) => /"security" group/.test(m)));
 });
 
 test("removing any of the four React packages from the react group is rejected", () => {
   for (const pkg of ["react", "react-dom", "@types/react", "@types/react-dom"]) {
-    const broken = real.replace(`          - "${pkg}"\n`, "");
-    assert.notEqual(broken, real, `${pkg} was removed`);
-    assert.ok(dependabotProblems(broken).some((p) => p.includes(pkg)), pkg);
+    const p = problems(mutate(`          - "${pkg}"\n`, ""));
+    assert.ok(p.some((m) => m.includes(pkg)), `${pkg}: ${p.join("; ")}`);
   }
 });
 
 test("a vite group without the plugin pattern is rejected", () => {
-  assert.ok(dependabotProblems(real.replace('          - "@vitejs/*"\n', "")).some((p) => /@vitejs/.test(p)));
+  assert.ok(problems(mutate('          - "@vitejs/*"\n', "")).some((m) => /@vitejs/.test(m)));
 });
 
-test("REGRESSION: groups defined AFTER the catch-all would never match, and are rejected", () => {
-  // Move the catch-all above the react and vite groups.
+test("groups defined AFTER the catch-all would never match, and are rejected", () => {
   const catchAll = real.match(/      # Everything else[\s\S]*?          - patch\n/)[0];
-  const without = real.replace(catchAll, "");
-  const reordered = without.replace("    groups:\n", `    groups:\n${catchAll}`);
+  const reordered = real.replace(catchAll, "").replace("    groups:\n", `    groups:\n${catchAll}`);
   assert.notEqual(reordered, real);
-  const problems = dependabotProblems(reordered);
-  assert.ok(problems.some((p) => /"react" group must be defined before "dev-dependencies"/.test(p)), problems.join("\n"));
-  assert.ok(problems.some((p) => /"vite" group must be defined before/.test(p)));
+  const p = problems(reordered);
+  assert.ok(p.some((m) => /"react" group must be defined before "dev-dependencies"/.test(m)), p.join("\n"));
+  assert.ok(p.some((m) => /"vite" group must be defined before/.test(m)));
 });
 
-test("losing the security group, the @types/node ignore or the actions ecosystem is rejected", () => {
-  assert.ok(dependabotProblems(real.replace("applies-to: security-updates", "applies-to: version-updates")).some((p) => /security/.test(p)));
-  assert.ok(dependabotProblems(real.replace('dependency-name: "@types/node"', 'dependency-name: "other"')).some((p) => /@types\/node/.test(p)));
-  assert.ok(dependabotProblems(real.replace("package-ecosystem: github-actions", "package-ecosystem: pip")).some((p) => /github-actions/.test(p)));
+// ---- the six review findings, each as a regression test --------------------------------------------------------
+
+test("REVIEW 1: a comment inside a group does not end it (no false failure)", () => {
+  const commented = mutate("      react:\n", "      react:\n        # react and react-dom must move together\n");
+  assert.deepEqual(problems(commented), []);
+  assert.deepEqual(problems(mutate("      vite:\n        patterns:\n", "      vite:\n      # a comment at the group's own indent\n        patterns:\n")), []);
+});
+
+test("REVIEW 2: a package moved to exclude-patterns is NOT counted as included", () => {
+  const moved = mutate('          - "react-dom"\n', "").replace("      vite:\n", '      vite:\n');
+  // react-dom now sits under exclude-patterns of the react group
+  const excluded = moved.replace('          - "@types/react-dom"\n', '          - "@types/react-dom"\n        exclude-patterns:\n          - "react-dom"\n');
+  const p = problems(excluded);
+  assert.ok(p.some((m) => /react.*react-dom/.test(m)), p.join("\n"));
+  // and listing it in both places is rejected too, because exclusion wins
+  const both = mutate('          - "@types/react-dom"\n', '          - "@types/react-dom"\n        exclude-patterns:\n          - "react-dom"\n');
+  assert.ok(problems(both).some((m) => /excludes react-dom/.test(m)));
+});
+
+test("REVIEW 3: the react and vite groups must let major updates through", () => {
+  const filtered = (group) => mutate(`      ${group}:\n        patterns:\n`, `      ${group}:\n        update-types:\n          - minor\n          - patch\n        patterns:\n`);
+  assert.ok(problems(filtered("react")).some((m) => /"react" group filters out major updates/.test(m)));
+  assert.ok(problems(filtered("vite")).some((m) => /"vite" group filters out major updates/.test(m)));
+  // an explicit filter that includes major is fine
+  assert.deepEqual(problems(mutate("      react:\n        patterns:\n", "      react:\n        update-types:\n          - major\n          - minor\n          - patch\n        patterns:\n")), []);
+});
+
+test("REVIEW 4: the security group must match every package", () => {
+  const narrowed = mutate('        applies-to: security-updates\n        patterns:\n          - "*"\n', '        applies-to: security-updates\n        patterns:\n          - "react"\n');
+  assert.ok(problems(narrowed).some((m) => /must match every package/.test(m)));
+  const excluding = mutate('        applies-to: security-updates\n        patterns:\n          - "*"\n', '        applies-to: security-updates\n        patterns:\n          - "*"\n        exclude-patterns:\n          - "vite"\n');
+  assert.ok(problems(excluding).some((m) => /must not exclude/.test(m)));
+  assert.ok(problems(mutate("applies-to: security-updates", "applies-to: version-updates")).some((m) => /"security" group/.test(m)));
+});
+
+test("REVIEW 5: the @types/node ignore must cover MAJOR updates, not just any type", () => {
+  assert.ok(problems(mutate("version-update:semver-major", "version-update:semver-patch")).some((m) => /@types\/node major updates/.test(m)));
+  assert.ok(problems(mutate('dependency-name: "@types/node"', 'dependency-name: "other"')).some((m) => /@types\/node major updates/.test(m)));
+});
+
+test("REVIEW 6: the github-actions entry must really exist; a comment mentioning it does not count", () => {
+  const withoutActions = real.slice(0, real.indexOf("  - package-ecosystem: github-actions"));
+  assert.ok(problems(withoutActions).some((m) => /no github-actions entry/.test(m)));
+  const faked = `${withoutActions}  # package-ecosystem: github-actions\n`;
+  assert.ok(problems(faked).some((m) => /no github-actions entry/.test(m)));
+  assert.ok(problems(mutate("package-ecosystem: github-actions", "package-ecosystem: pip")).some((m) => /no github-actions entry/.test(m)));
+});
+
+test("unreadable input is reported, not thrown", () => {
+  assert.ok(problems("updates:\n  - package-ecosystem: npm\n  this is not yaml at all\n").length > 0);
+  assert.ok(problems("").some((m) => /no npm entry/.test(m)));
 });
