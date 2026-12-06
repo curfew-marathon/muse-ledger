@@ -25,10 +25,6 @@ updates:
         update-types:
           - minor
           - patch
-    ignore:
-      - dependency-name: "@types/node"
-        update-types:
-          - version-update:semver-major
 
   - package-ecosystem: github-actions
     directory: /
@@ -106,9 +102,15 @@ test("REVIEW 4: the security group must match every package", () => {
   assert.ok(problems(mutate("applies-to: security-updates", "applies-to: version-updates")).some((m) => /"security" group/.test(m)));
 });
 
-test("REVIEW 5: the @types/node ignore must cover MAJOR updates, not just any type", () => {
-  assert.ok(problems(mutate("version-update:semver-major", "version-update:semver-patch")).some((m) => /@types\/node major updates/.test(m)));
-  assert.ok(problems(mutate('dependency-name: "@types/node"', 'dependency-name: "other"')).some((m) => /@types\/node major updates/.test(m)));
+test("POLICY: nothing may be held back by an ignore rule (latest major and minor, no exceptions)", () => {
+  const withIgnore = (types) => mutate("    groups:\n", `    ignore:\n      - dependency-name: "@types/node"\n${types}    groups:\n`);
+  const major = problems(withIgnore("        update-types:\n          - version-update:semver-major\n"));
+  assert.ok(major.some((m) => /holds back major or minor updates/.test(m)), major.join("\n"));
+  assert.ok(problems(withIgnore("        update-types:\n          - version-update:semver-minor\n")).some((m) => /holds back/.test(m)));
+  assert.ok(problems(withIgnore("")).some((m) => /holds back/.test(m)), "an ignore rule with no update-types ignores everything");
+  // patch-only ignores do not hold a version line back
+  assert.deepEqual(problems(withIgnore("        update-types:\n          - version-update:semver-patch\n")), []);
+  assert.deepEqual(problems(real), [], "the real file has no ignore rules");
 });
 
 test("REVIEW 6: the github-actions entry must really exist; a comment mentioning it does not count", () => {

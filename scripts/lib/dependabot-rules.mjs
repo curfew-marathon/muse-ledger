@@ -98,9 +98,11 @@ export function dependabotProblems(text) {
     if (asList(security["exclude-patterns"]).length > 0) out.push('the "security" group must not exclude packages');
   }
 
-  const nodeTypes = asList(npm.ignore).find((r) => r["dependency-name"] === "@types/node");
-  if (!nodeTypes || !asList(nodeTypes["update-types"]).includes("version-update:semver-major")) {
-    out.push("@types/node major updates (version-update:semver-major) must stay ignored, because it tracks engines.node");
+  // Policy: every dependency stays on the latest major and minor. Nothing may be held back with an ignore rule.
+  for (const rule of asList(npm.ignore)) {
+    const types = asList(rule["update-types"]);
+    const holdsBack = types.length === 0 || types.some((t) => /semver-(major|minor)$/.test(t));
+    if (holdsBack) out.push(`the ignore rule for ${rule["dependency-name"] ?? "?"} holds back major or minor updates, but every dependency must stay on the latest major and minor`);
   }
 
   if (!updates.some((u) => u["package-ecosystem"] === "github-actions")) out.push("there is no github-actions entry in dependabot.yml");

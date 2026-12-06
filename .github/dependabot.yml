@@ -33,12 +33,6 @@ updates:
         update-types:
           - minor
           - patch
-    ignore:
-      # @types/node tracks the oldest supported Node on purpose (engines.node is ">=22"), so the types never allow an
-      # API that Node 22 lacks. Raise it together with engines.node, not on its own.
-      - dependency-name: "@types/node"
-        update-types:
-          - version-update:semver-major
 
   - package-ecosystem: github-actions
     directory: /

@@ -52,7 +52,11 @@ export const webCryptoProvider: CryptoProvider = {
     return new Uint8Array(await subtle().digest("SHA-256", buf(data)));
   },
   async generateKeyPair() {
-    const kp = (await subtle().generateKey({ name: "Ed25519" }, true, ["sign", "verify"])) as webcrypto.CryptoKeyPair;
+    // Ed25519 yields a key pair. Some versions of the Node typings describe this overload as a single CryptoKey, so
+    // read it as unknown and check what actually came back instead of trusting a cast.
+    const generated: unknown = await subtle().generateKey({ name: "Ed25519" }, true, ["sign", "verify"]);
+    const kp = generated as Partial<webcrypto.CryptoKeyPair> | null;
+    if (!kp?.publicKey || !kp.privateKey) throw new Error("Web Crypto did not return an Ed25519 key pair");
     const pub = new Uint8Array(await subtle().exportKey("raw", kp.publicKey));
     const pkcs8 = new Uint8Array(await subtle().exportKey("pkcs8", kp.privateKey));
     return { publicKey: toHex(pub), privateKey: toHex(pkcs8.slice(PKCS8_PREFIX.length)) };
