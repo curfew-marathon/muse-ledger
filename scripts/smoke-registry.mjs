@@ -2,14 +2,15 @@
 //   node scripts/smoke-registry.mjs                      installs muse-ledger@<version in packages/cli> from the npm registry
 //   node scripts/smoke-registry.mjs --spec A --spec B    installs any npm specs, e.g. local tarballs (used by smoke:pack)
 // Options: --offline (no network, for local tarballs), --no-compare (skip comparing the installed files with a local build).
-// Everything runs in a throwaway directory that is deleted afterwards.
+// Registry specs get registry manifest checks (by the exact installed version); local and URL specs are installed and
+// checked like the rest but are not sent to `npm view`. Everything runs in a throwaway directory deleted afterwards.
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative, resolve } from "node:path";
 import { runInstalledChecks } from "./lib/installed-checks.mjs";
-import { absolutizeSpec, isLocalSpec, packageNamesFromNpmLs, repoRootFromScriptUrl, specPackageName } from "./lib/registry-smoke-helpers.mjs";
+import { absolutizeSpec, manifestFindings, packageNamesFromNpmLs, registryTargets, repoRootFromScriptUrl } from "./lib/registry-smoke-helpers.mjs";
 import { tarFiles } from "./lib/tar.mjs";
 
 const root = repoRootFromScriptUrl(import.meta.url);
@@ -21,7 +22,6 @@ const cliVersion = JSON.parse(readFileSync(join(root, "packages/cli/package.json
 const invocationDir = process.cwd();
 // Local specs are made absolute now: npm runs in a throwaway directory, where a relative path would not exist.
 const specs = (values("--spec").length ? values("--spec") : [`muse-ledger@${cliVersion}`]).map((s) => absolutizeSpec(s, invocationDir));
-const fromRegistry = specs.every((s) => !isLocalSpec(s));
 const offline = has("--offline");
 const compare = !has("--no-compare") && existsSync(join(root, "packages/core/dist")) && existsSync(join(root, "packages/cli/dist"));
 
@@ -49,35 +49,33 @@ function filesOf(dir, base = dir, out = new Map()) {
 }
 
 try {
-  console.log(`source: ${fromRegistry ? "npm registry" : "local specs"}  (${specs.join(", ")})`);
+  console.log(`specs: ${specs.join(", ")}`);
   const proj = join(tmp, "proj");
   mkdirSync(proj);
   writeFileSync(join(proj, "package.json"), JSON.stringify({ name: "smoke-registry", version: "1.0.0", private: true }));
 
-  if (fromRegistry) {
-    // Each spec is checked against the rules for ITS package, whatever order the specs were given in.
-    let sawCli = false;
-    for (const spec of specs) {
-      const name = specPackageName(spec);
-      const view = sh("npm", ["view", spec, "--json"], { cwd: proj });
-      check(`${spec} exists on the registry`, view.status === 0, view.stderr);
-      if (view.status !== 0) continue;
-      const m = JSON.parse(view.stdout);
-      check(`${spec}: tarball is served from registry.npmjs.org`, new URL(m.dist.tarball).hostname === "registry.npmjs.org", m.dist.tarball);
-      check(`${spec}: no file: or wildcard dependencies`, !Object.values(m.dependencies ?? {}).some((r) => /^file:|^\*$|^latest$/.test(r)));
-      if (name === "muse-ledger") {
-        sawCli = true;
-        check("muse-ledger manifest: bin, engines and a real dependency range", m.bin?.["muse-ledger"] !== undefined && m.engines?.node === ">=22" && /^\^\d+\.\d+\.\d+$/.test(m.dependencies?.["@muse-ledger/core"] ?? ""), JSON.stringify({ bin: m.bin, engines: m.engines, dependencies: m.dependencies }));
-      } else if (name === "@muse-ledger/core") {
-        check("@muse-ledger/core manifest: no runtime dependencies and both entry points", Object.keys(m.dependencies ?? {}).length === 0 && m.exports?.["."] !== undefined && m.exports?.["./node"] !== undefined, JSON.stringify({ dependencies: m.dependencies, exports: Object.keys(m.exports ?? {}) }));
-      }
-    }
-    check("the muse-ledger CLI package was among the specs checked", sawCli, `specs: ${specs.join(", ")}`);
-  }
-
   const inst = sh("npm", ["install", "--no-audit", "--no-fund", ...(offline ? ["--offline"] : []), ...specs], { cwd: proj });
   check("npm install succeeds", inst.status === 0, inst.stderr);
   if (inst.status !== 0) throw new Error("install failed, nothing else can be checked");
+
+  check("the muse-ledger CLI is installed (one of the specs must provide it)", existsSync(join(proj, "node_modules/muse-ledger/package.json")));
+
+  // Registry specs only (local and URL specs are skipped one by one), looked up by the exact version npm installed, so a
+  // range such as @muse-ledger/core@^0.1.0 resolves to one release and `npm view` returns a single manifest.
+  const installedVersionOf = (name) => {
+    try {
+      return JSON.parse(readFileSync(join(proj, "node_modules", name, "package.json"), "utf8")).version;
+    } catch {
+      return undefined;
+    }
+  };
+  const targets = registryTargets(specs, installedVersionOf);
+  console.log(targets.length ? `registry checks for: ${targets.map((t) => t.exact).join(", ")}` : "no registry specs, so no registry manifest checks");
+  for (const t of targets) {
+    const view = sh("npm", ["view", t.exact, "--json"], { cwd: proj });
+    check(`${t.exact} exists on the registry`, view.status === 0, view.stderr);
+    if (view.status === 0) for (const f of manifestFindings(t.name, JSON.parse(view.stdout))) check(f.label, f.ok, f.detail);
+  }
 
   const cliPkg = JSON.parse(readFileSync(join(proj, "node_modules/muse-ledger/package.json"), "utf8"));
   const corePkg = JSON.parse(readFileSync(join(proj, "node_modules/@muse-ledger/core/package.json"), "utf8"));
