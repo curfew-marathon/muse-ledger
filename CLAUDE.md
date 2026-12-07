@@ -22,5 +22,6 @@ Replayable audit and approval ledger for Muse Code (`@muse-code/sdk`, Muse Sessi
 - `npm test` : build then run all tests
 - `npm run lint:emdash` : fail on any U+2014
 - `npm run smoke:pack` : pack core and cli, install into a fresh /tmp dir, run the binary
+- `npm run smoke:registry` : install muse-ledger from the npm registry into a throwaway dir, run the same checks, and compare the installed files with this checkout's build (run it right after publishing)
 - `npm run web:dev` / `npm run web:preview` : open the static viewer locally (apps/web)
 - The web app imports only `@muse-ledger/core` (never `/node`, never the SDK). Its tests include a real-browser smoke test that needs Chrome (`CHROME_PATH`).
