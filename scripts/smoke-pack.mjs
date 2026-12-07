@@ -6,9 +6,10 @@ import { mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSyn
 import { join, resolve } from "node:path";
 import { gunzipSync } from "node:zlib";
 import { runInstalledChecks } from "./lib/installed-checks.mjs";
+import { repoRootFromScriptUrl } from "./lib/registry-smoke-helpers.mjs";
 import { tarFiles } from "./lib/tar.mjs";
 
-const root = resolve(new URL("..", import.meta.url).pathname);
+const root = repoRootFromScriptUrl(import.meta.url);
 const tmp = mkdtempSync("/tmp/muse-ledger-smoke-");
 let failures = 0;
 

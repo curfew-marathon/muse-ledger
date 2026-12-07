@@ -9,16 +9,19 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, 
 import { tmpdir } from "node:os";
 import { join, relative, resolve } from "node:path";
 import { runInstalledChecks } from "./lib/installed-checks.mjs";
+import { absolutizeSpec, isLocalSpec, packageNamesFromNpmLs, repoRootFromScriptUrl, specPackageName } from "./lib/registry-smoke-helpers.mjs";
 import { tarFiles } from "./lib/tar.mjs";
 
-const root = resolve(new URL("..", import.meta.url).pathname);
+const root = repoRootFromScriptUrl(import.meta.url);
 const args = process.argv.slice(2);
 const values = (name) => args.flatMap((a, i) => (a === name && args[i + 1] ? [args[i + 1]] : []));
 const has = (name) => args.includes(name);
 
 const cliVersion = JSON.parse(readFileSync(join(root, "packages/cli/package.json"), "utf8")).version;
-const specs = values("--spec").length ? values("--spec") : [`muse-ledger@${cliVersion}`];
-const fromRegistry = specs.every((s) => !/^[./]|\.tgz$/.test(s));
+const invocationDir = process.cwd();
+// Local specs are made absolute now: npm runs in a throwaway directory, where a relative path would not exist.
+const specs = (values("--spec").length ? values("--spec") : [`muse-ledger@${cliVersion}`]).map((s) => absolutizeSpec(s, invocationDir));
+const fromRegistry = specs.every((s) => !isLocalSpec(s));
 const offline = has("--offline");
 const compare = !has("--no-compare") && existsSync(join(root, "packages/core/dist")) && existsSync(join(root, "packages/cli/dist"));
 
@@ -52,14 +55,24 @@ try {
   writeFileSync(join(proj, "package.json"), JSON.stringify({ name: "smoke-registry", version: "1.0.0", private: true }));
 
   if (fromRegistry) {
-    const view = sh("npm", ["view", specs[0], "--json"], { cwd: proj });
-    check(`${specs[0]} exists on the registry`, view.status === 0, view.stderr);
-    if (view.status === 0) {
+    // Each spec is checked against the rules for ITS package, whatever order the specs were given in.
+    let sawCli = false;
+    for (const spec of specs) {
+      const name = specPackageName(spec);
+      const view = sh("npm", ["view", spec, "--json"], { cwd: proj });
+      check(`${spec} exists on the registry`, view.status === 0, view.stderr);
+      if (view.status !== 0) continue;
       const m = JSON.parse(view.stdout);
-      check("registry manifest: bin, engines and a real dependency range", m.bin?.["muse-ledger"] !== undefined && m.engines?.node === ">=22" && /^\^\d+\.\d+\.\d+$/.test(m.dependencies?.["@muse-ledger/core"] ?? ""), JSON.stringify({ bin: m.bin, engines: m.engines, dependencies: m.dependencies }));
-      check("registry manifest: no file: or wildcard dependencies", !Object.values(m.dependencies ?? {}).some((r) => /^file:|^\*$|^latest$/.test(r)));
-      check("tarball is served from registry.npmjs.org", new URL(m.dist.tarball).hostname === "registry.npmjs.org", m.dist.tarball);
+      check(`${spec}: tarball is served from registry.npmjs.org`, new URL(m.dist.tarball).hostname === "registry.npmjs.org", m.dist.tarball);
+      check(`${spec}: no file: or wildcard dependencies`, !Object.values(m.dependencies ?? {}).some((r) => /^file:|^\*$|^latest$/.test(r)));
+      if (name === "muse-ledger") {
+        sawCli = true;
+        check("muse-ledger manifest: bin, engines and a real dependency range", m.bin?.["muse-ledger"] !== undefined && m.engines?.node === ">=22" && /^\^\d+\.\d+\.\d+$/.test(m.dependencies?.["@muse-ledger/core"] ?? ""), JSON.stringify({ bin: m.bin, engines: m.engines, dependencies: m.dependencies }));
+      } else if (name === "@muse-ledger/core") {
+        check("@muse-ledger/core manifest: no runtime dependencies and both entry points", Object.keys(m.dependencies ?? {}).length === 0 && m.exports?.["."] !== undefined && m.exports?.["./node"] !== undefined, JSON.stringify({ dependencies: m.dependencies, exports: Object.keys(m.exports ?? {}) }));
+      }
     }
+    check("the muse-ledger CLI package was among the specs checked", sawCli, `specs: ${specs.join(", ")}`);
   }
 
   const inst = sh("npm", ["install", "--no-audit", "--no-fund", ...(offline ? ["--offline"] : []), ...specs], { cwd: proj });
@@ -69,7 +82,9 @@ try {
   const cliPkg = JSON.parse(readFileSync(join(proj, "node_modules/muse-ledger/package.json"), "utf8"));
   const corePkg = JSON.parse(readFileSync(join(proj, "node_modules/@muse-ledger/core/package.json"), "utf8"));
   check("muse-ledger and @muse-ledger/core are both installed and share the 0.1 line", cliPkg.version.split(".").slice(0, 2).join(".") === corePkg.version.split(".").slice(0, 2).join("."), `${cliPkg.version} / ${corePkg.version}`);
-  check("only the two muse-ledger packages were installed (no transitive packages)", readdirSync(join(proj, "node_modules")).filter((n) => !n.startsWith(".")).sort().join(",") === "@muse-ledger,muse-ledger", readdirSync(join(proj, "node_modules")).join(","));
+  const tree = sh("npm", ["ls", "--all", "--json"], { cwd: proj });
+  const names = [...packageNamesFromNpmLs(JSON.parse(tree.stdout || "{}"))].sort();
+  check("only the two muse-ledger packages were installed, counting scoped and nested ones", names.join(",") === "@muse-ledger/core,muse-ledger", names.join(", "));
 
   runInstalledChecks({ proj, root, check });
 
