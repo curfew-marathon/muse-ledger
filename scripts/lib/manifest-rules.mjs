@@ -16,7 +16,8 @@ export function manifestProblems(name, pkg) {
     if (typeof path !== "string" || path === "") {
       problems.push(`${name}: bin "${command}" is not a path`);
     } else if (path.startsWith("./") || path.startsWith("/") || path.includes("\\")) {
-      problems.push(`${name}: bin "${command}" is "${path}"; npm publish drops it, use "${path.replace(/^\.?\//, "")}"`);
+      const fixed = path.replaceAll("\\", "/").replace(/^\.?\//, "");
+      problems.push(`${name}: bin "${command}" is "${path}"; npm publish drops it, use "${fixed}"`);
     }
   }
   return problems;

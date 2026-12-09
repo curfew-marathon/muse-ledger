@@ -33,3 +33,14 @@ test("string, absolute and backslash bin forms are handled", () => {
   assert.equal(manifestProblems("a", { bin: { a: "" } }).length, 1);
   assert.deepEqual(manifestProblems("a", {}), []);
 });
+
+test("the suggested replacement is never the rejected value, and is itself accepted", () => {
+  for (const bad of ["./dist/cli.js", "/dist/cli.js", "dist\\cli.js", ".\\dist\\cli.js"]) {
+    const [message] = manifestProblems("a", { bin: { a: bad } });
+    const suggested = /use "([^"]+)"/.exec(message)?.[1];
+    assert.ok(suggested, `a suggestion is given for ${bad}`);
+    assert.notEqual(suggested, bad, `the suggestion differs from the rejected value ${bad}`);
+    assert.deepEqual(manifestProblems("a", { bin: { a: suggested } }), [], `${suggested} is accepted`);
+  }
+  assert.match(manifestProblems("a", { bin: { a: "dist\\cli.js" } })[0], /use "dist\/cli\.js"/);
+});
