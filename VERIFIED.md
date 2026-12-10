@@ -9,8 +9,8 @@ node scripts/gen-verified.mjs --node 22=/path/to/node22 --node 24=/path/to/node2
 
 ## Environment
 
-- Generated: 2026-12-06T19:53:43.384Z
-- Commit: `89bd9c5` (clean working tree)
+- Generated: 2026-12-10T11:48:24.620Z
+- Commit: `985c88a` (clean working tree)
 - Platform: darwin arm64
 - Browser for the web smoke test: Google Chrome 158.0.8127.108
 
@@ -21,11 +21,11 @@ Each Node ran `npm run build`, `npm test` (core, cli and web suites plus the doc
 
 | Node | build | core tests | cli tests | web tests (incl. browser) | repo script tests | docs check | smoke:pack | em-dash lint |
 |---|---|---|---|---|---|---|---|---|
-| v22.23.5 | pass | 165/165 | 40/40 | 47/47 | 30/30 | pass | pass (26 checks) | pass |
-| v24.23.0 | pass | 165/165 | 40/40 | 47/47 | 30/30 | pass | pass (26 checks) | pass |
-| v26.13.1 | pass | 165/165 | 40/40 | 47/47 | 30/30 | pass | pass (26 checks) | pass |
+| v22.24.0 | pass | 165/165 | 40/40 | 47/47 | 44/44 | pass | pass (27 checks) | pass |
+| v24.24.0 | pass | 165/165 | 40/40 | 47/47 | 44/44 | pass | pass (27 checks) | pass |
+| v26.13.1 | pass | 165/165 | 40/40 | 47/47 | 44/44 | pass | pass (27 checks) | pass |
 
-The web suite includes a real-browser test that runs with `REQUIRE_BROWSER=1`, so a missing browser fails the run instead of skipping it. Sample flow, click to rendered timeline: 119 ms on Node 22, 106 ms on Node 24, 77 ms on Node 26 (limit 5000 ms).
+The web suite includes a real-browser test that runs with `REQUIRE_BROWSER=1`, so a missing browser fails the run instead of skipping it. Sample flow, click to rendered timeline: 129 ms on Node 22, 124 ms on Node 24, 85 ms on Node 26 (limit 5000 ms).
 
 ## Isomorphic and zero-dependency guards
 
