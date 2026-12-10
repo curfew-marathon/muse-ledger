@@ -5,13 +5,15 @@ Check what a Muse Code agent did against a least-privilege policy, and keep a si
 *Independent open-source project; not affiliated with or endorsed by Muse Code or Meta Models.*
 
 [![CI](https://github.com/curfew-marathon/muse-ledger/actions/workflows/ci.yml/badge.svg)](https://github.com/curfew-marathon/muse-ledger/actions/workflows/ci.yml)
+[![npm: muse-ledger](https://img.shields.io/npm/v/muse-ledger.svg?label=muse-ledger)](https://www.npmjs.com/package/muse-ledger)
+[![npm: @muse-ledger/core](https://img.shields.io/npm/v/@muse-ledger/core.svg?label=%40muse-ledger%2Fcore)](https://www.npmjs.com/package/@muse-ledger/core)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Node >=22](https://img.shields.io/badge/node-%3E%3D22-339933.svg)](package.json)
 
 <!-- The badge URLs assume the repository curfew-marathon/muse-ledger. They show nothing until it exists and CI has run. -->
 
-> **Status: v0.1.0, not yet published to npm.** The `npx` commands below work once the packages are published. Until
-> then, run everything from a clone ([see below](#from-a-clone)).
+> **Status: v0.1.0, published on npm** as [`muse-ledger`](https://www.npmjs.com/package/muse-ledger) (the CLI) and
+> [`@muse-ledger/core`](https://www.npmjs.com/package/@muse-ledger/core) (the library). The `npx` commands below work as written; you can also run everything from a clone ([see below](#from-a-clone)).
 > **Live demo:** https://curfew-marathon.github.io/muse-ledger/ (the static viewer on GitHub Pages; one click loads a sample session).
 
 ## 60-second quickstart
